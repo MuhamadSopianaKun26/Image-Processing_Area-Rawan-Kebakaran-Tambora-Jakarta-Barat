@@ -1,0 +1,12 @@
+kelurahan,filename_raw,width_px,height_px,total_pixels,roi_pixels,exterior_pixels,roi_coverage_pct,saved_roi_image
+Duri Selatan,Duri-Selatan.jpg,8192,5372,44007424,29298946,14708478,66.58,Duri-Selatan_ROI.jpg
+Duri Utara,Duri-Utara.jpg,8192,5372,44007424,28768842,15238582,65.37,Duri-Utara_ROI.jpg
+Jembatan Besi,Jembatan-Besi.jpg,8192,5372,44007424,24410426,19596998,55.47,Jembatan-Besi_ROI.jpg
+Angke,Angke.jpg,8192,5372,44007424,21103764,22903660,47.96,Angke_ROI.jpg
+Jembatan Lima,Jembatan-Lima.jpg,8192,5372,44007424,20061611,23945813,45.59,Jembatan-Lima_ROI.jpg
+Krendang,Krendang.jpg,8192,5372,44007424,17895359,26112065,40.66,Krendang_ROI.jpg
+Pekojan,Pekojan.jpg,8192,5372,44007424,17763746,26243678,40.37,Pekojan_ROI.jpg
+Tambora,Tambora.jpg,8192,5372,44007424,15110130,28897294,34.34,Tambora_ROI.jpg
+Kali Anyar,Kali Anyar.jpg,8192,5372,44007424,13913887,30093537,31.62,Kali Anyar_ROI.jpg
+Roa Malaka,Roa-Malaka.jpg,8192,5372,44007424,11285977,32721447,25.65,Roa-Malaka_ROI.jpg
+Tanah Sereal,Tanah-Sereal.jpg,8192,5372,44007424,6769168,37238256,15.38,Tanah-Sereal_ROI.jpg
