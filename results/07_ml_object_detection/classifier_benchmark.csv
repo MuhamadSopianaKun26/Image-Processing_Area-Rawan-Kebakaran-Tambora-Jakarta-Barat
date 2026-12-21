@@ -1,0 +1,5 @@
+model,cv_acc_mean_%,cv_acc_std_%,macro_f1_mean_%,macro_f1_std_%
+SoftVoting_Ensemble,83.8,4.12,82.49,4.46
+ExtraTrees,83.43,3.27,82.0,3.7
+RandomForest,81.92,3.75,80.58,4.47
+HistGradientBoosting,81.16,3.35,79.64,3.32
