@@ -13,7 +13,7 @@ Kontrol:
 
 from pathlib import Path
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, ttk
 import cv2
 import numpy as np
 import pandas as pd
@@ -25,10 +25,33 @@ ROI_DIR = BASE_DIR / "results" / "02_ROI"
 OUT_DIR = BASE_DIR / "results" / "07_ml_object_detection"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-TARGET_KEL = "Duri Selatan"
-KEL_SLUG = TARGET_KEL.replace(" ", "-")
+KELURAHAN_LIST = [
+    "Angke",
+    "Duri Selatan",
+    "Duri Utara",
+    "Jembatan Besi",
+    "Jembatan Lima",
+    "Kali Anyar",
+    "Krendang",
+    "Pekojan",
+    "Roa Malaka",
+    "Tambora",
+    "Tanah Sereal",
+]
+DEFAULT_KEL = "Duri Selatan"
 SAMPLE_CSV = OUT_DIR / "ground_truth_samples.csv"
 SCALE = 0.5
+
+
+def find_kel_files(kel: str):
+    slug = kel.replace(" ", "-")
+    img_path = ENHANCED_DIR / f"{slug}_enhanced.jpg"
+    if not img_path.exists():
+        img_path = ENHANCED_DIR / f"{kel}_enhanced.jpg"
+    mask_path = ROI_DIR / f"{slug}_mask.png"
+    if not mask_path.exists():
+        mask_path = ROI_DIR / f"{kel}_mask.png"
+    return img_path, mask_path
 
 CLASSES = {
     1: ("Atap_Genteng",      "#e66e28"),
@@ -46,11 +69,25 @@ CLASSES = {
 class GroundTruthSamplerApp:
     def __init__(self, root: tk.Tk):
         self.root = root
-        self.root.title(f"Ground Truth Sampler - {TARGET_KEL} (Tahap 07 ML)")
         self.root.geometry("1280x820")
 
-        img_path = ENHANCED_DIR / f"{KEL_SLUG}_enhanced.jpg"
-        mask_path = ROI_DIR / f"{KEL_SLUG}_mask.png"
+        self.samples = []
+        if SAMPLE_CSV.exists():
+            self.samples = pd.read_csv(SAMPLE_CSV).to_dict("records")
+
+        self.current_kel = DEFAULT_KEL
+        self.active_cls = 1
+        self.pan_start = None
+        self.photo = None
+
+        self._load_kelurahan_data(self.current_kel)
+        self._build_ui()
+        self._refresh_buttons()
+        self.root.after(80, self.redraw)
+        self.root.protocol("WM_DELETE_WINDOW", self.save_and_quit)
+
+    def _load_kelurahan_data(self, kel: str):
+        img_path, mask_path = find_kel_files(kel)
         if not img_path.exists() or not mask_path.exists():
             raise FileNotFoundError(f"Input tidak ditemukan: {img_path} / {mask_path}")
 
@@ -63,20 +100,11 @@ class GroundTruthSamplerApp:
         self.roi_s = cv2.resize((mask_full > 0).astype(np.uint8), (self.Ws, self.Hs), interpolation=cv2.INTER_NEAREST) > 0
         self.pil_img = Image.fromarray(self.rgb_s)
 
-        self.samples = []
-        if SAMPLE_CSV.exists():
-            self.samples = pd.read_csv(SAMPLE_CSV).to_dict("records")
-
-        self.active_cls = 1
+        self.current_kel = kel
         self.zoom = 0.45
         self.cx = self.Ws / 2.0
         self.cy = self.Hs / 2.0
-        self.pan_start = None
-        self.photo = None
-
-        self._build_ui()
-        self.root.after(80, self.redraw)
-        self.root.protocol("WM_DELETE_WINDOW", self.save_and_quit)
+        self.root.title(f"Ground Truth Sampler - {self.current_kel} (Tahap 07 ML)")
 
     def _build_ui(self):
         top = tk.Frame(self.root, bg="#1e1e1e", padx=6, pady=6)
@@ -94,6 +122,14 @@ class GroundTruthSamplerApp:
 
         ctrl = tk.Frame(self.root, bg="#252526", padx=6, pady=4)
         ctrl.pack(side=tk.TOP, fill=tk.X)
+        tk.Label(ctrl, text="Kelurahan:", bg="#252526", fg="#dcdcdc", font=("Segoe UI", 9, "bold")).pack(side=tk.LEFT, padx=(4, 4))
+        self.kel_var = tk.StringVar(value=self.current_kel)
+        self.kel_combo = ttk.Combobox(
+            ctrl, textvariable=self.kel_var, values=KELURAHAN_LIST, state="readonly", width=15
+        )
+        self.kel_combo.pack(side=tk.LEFT, padx=(0, 8))
+        self.kel_combo.bind("<<ComboboxSelected>>", self.on_kel_change)
+
         self.status_lbl = tk.Label(ctrl, text="", bg="#252526", fg="#dcdcdc", font=("Segoe UI", 10, "bold"))
         self.status_lbl.pack(side=tk.LEFT, padx=6)
 
@@ -121,9 +157,27 @@ class GroundTruthSamplerApp:
         self.active_cls = cid
         self._refresh_buttons()
 
+    def on_kel_change(self, _event=None):
+        new_kel = self.kel_var.get()
+        if not new_kel or new_kel == self.current_kel:
+            return
+        try:
+            self._load_kelurahan_data(new_kel)
+        except FileNotFoundError as exc:
+            messagebox.showerror("File Tidak Ditemukan", str(exc))
+            self.kel_var.set(self.current_kel)
+            return
+        self._refresh_buttons()
+        self.redraw()
+        self.canvas.focus_set()
+
     def _refresh_buttons(self):
         counts = {k: 0 for k in CLASSES}
+        kel_total = 0
         for sp in self.samples:
+            if sp.get("kelurahan") != self.current_kel:
+                continue
+            kel_total += 1
             cid = int(sp["class_id"])
             counts[cid] = counts.get(cid, 0) + 1
         for cid, (cname, hexcol) in CLASSES.items():
@@ -137,7 +191,7 @@ class GroundTruthSamplerApp:
             )
         cname, _ = CLASSES[self.active_cls]
         self.status_lbl.config(
-            text=f"Kelas Aktif: [{self.active_cls}] {cname} | Total Sampel: {len(self.samples)} | Zoom: {self.zoom:.2f}x | Klik Kiri: Tandai | Drag Kanan: Geser | Scroll: Zoom"
+            text=f"[{self.current_kel}: {kel_total} | Total: {len(self.samples)}] Kelas: [{self.active_cls}] {cname} | Zoom: {self.zoom:.2f}x"
         )
 
     def screen_to_img(self, sx: float, sy: float):
@@ -151,7 +205,7 @@ class GroundTruthSamplerApp:
         ix, iy = self.screen_to_img(event.x, event.y)
         if 0 <= ix < self.Ws and 0 <= iy < self.Hs and self.roi_s[iy, ix]:
             self.samples.append({
-                "kelurahan": TARGET_KEL,
+                "kelurahan": self.current_kel,
                 "x_s": ix,
                 "y_s": iy,
                 "class_id": self.active_cls,
@@ -183,10 +237,12 @@ class GroundTruthSamplerApp:
         self.adjust_zoom(factor)
 
     def undo_sample(self):
-        if self.samples:
-            self.samples.pop()
-            self._refresh_buttons()
-            self.redraw()
+        for i in range(len(self.samples) - 1, -1, -1):
+            if self.samples[i].get("kelurahan") == self.current_kel:
+                self.samples.pop(i)
+                self._refresh_buttons()
+                self.redraw()
+                break
 
     def save_samples(self):
         pd.DataFrame(self.samples).to_csv(SAMPLE_CSV, index=False)
@@ -241,7 +297,7 @@ class GroundTruthSamplerApp:
         # Gambar titik sampel
         r = max(4, int(round(3.5 * self.zoom)))
         for sp in self.samples:
-            if sp["kelurahan"] != TARGET_KEL:
+            if sp["kelurahan"] != self.current_kel:
                 continue
             sx = (sp["x_s"] - x0) * self.zoom
             sy = (sp["y_s"] - y0) * self.zoom
