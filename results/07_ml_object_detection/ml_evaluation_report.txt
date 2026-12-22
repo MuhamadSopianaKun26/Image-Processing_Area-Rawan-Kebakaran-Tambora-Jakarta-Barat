@@ -1,17 +1,17 @@
-5-Fold CV Accuracy: 83.40% (+/- 1.09%) | Macro F1: 80.97% (+/- 1.70%)
+5-Fold CV Accuracy: 81.04% (+/- 3.55%) | Macro F1: 78.72% (+/- 4.18%)
 
                    precision    recall  f1-score   support
 
-     Atap_Genteng       0.76      0.82      0.79        50
-  Atap_Seng_Cerah       0.89      0.94      0.91        50
-  Atap_Seng_Karat       0.76      0.63      0.69        35
-       Atap_Asbes       0.79      0.60      0.68        50
-Atap_Beton_Gudang       0.69      0.66      0.67        50
-            Jalan       0.85      0.95      0.90       147
+     Atap_Genteng       0.74      0.74      0.74        50
+  Atap_Seng_Cerah       0.86      0.88      0.87        50
+  Atap_Seng_Karat       0.67      0.63      0.65        35
+       Atap_Asbes       0.70      0.60      0.65        50
+Atap_Beton_Gudang       0.74      0.62      0.67        50
+            Jalan       0.81      0.91      0.86       152
    Pohon_Vegetasi       1.00      0.92      0.96        50
-              Air       0.88      0.82      0.85        56
-    Bayangan_Gang       0.81      0.90      0.85        48
+              Air       0.89      0.84      0.86        56
+    Bayangan_Gang       0.83      0.88      0.85        50
 
-         accuracy                           0.83       536
-        macro avg       0.83      0.80      0.81       536
-     weighted avg       0.83      0.83      0.83       536
+         accuracy                           0.81       543
+        macro avg       0.80      0.78      0.79       543
+     weighted avg       0.81      0.81      0.81       543
